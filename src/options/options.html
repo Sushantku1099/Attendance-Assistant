@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Assistant Options</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Phone Notifications</h1>
+    </header>
+
+    <div id="error-message" class="error" role="alert" style="display:none"></div>
+    <div class="card" id="unlinked-view">
+      <h2>Extension Status: Not linked</h2>
+      <p>Enter the 6-digit code from your phone's Attendance Assistant PWA:</p>
+      
+      <div class="input-group">
+        <input type="text" id="pairingCodeInput" maxlength="6" placeholder="------" autocomplete="off">
+      </div>
+
+      
+      <button id="linkBtn" class="primary-btn">Link Phone</button>
+    </div>
+
+    <div class="card" id="linked-view" style="display: none;">
+      <h2>Extension Status: <span class="status-connected">🟢 Connected</span></h2>
+      <p>Device: <span id="deviceIdDisplay"></span></p>
+      
+      <button id="unlinkBtn" class="danger-btn">Unlink</button>
+    </div>
+    <details><summary>Diagnostics</summary><button id="diagnosticBtn">Send diagnostic notification</button><p id="diagnosticStatus" role="status"></p></details>
+  </div>
+  <script src="options.js"></script>
+</body>
+</html>

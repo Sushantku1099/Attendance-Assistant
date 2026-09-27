@@ -1,0 +1,5 @@
+/*
+  Cache-Control: no-store, max-age=0
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://attendance-notifier.sushant1892004.workers.dev; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'

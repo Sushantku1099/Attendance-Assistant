@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Attendance Assistant Notifier</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2563eb">
+</head>
+<body>
+  <div class="container">
+    <h1>Attendance Assistant</h1>
+    <h2>Phone Notifications</h2>
+
+    <div class="card">
+      <div class="status-row">
+        <span>Notification Permission:</span>
+        <span id="permission-status" class="status-badge unknown">Unknown</span>
+      </div>
+      <div class="status-row">
+        <span>Push Subscription:</span>
+        <span id="connection-status" class="status-badge disconnected">Not connected</span>
+      </div>
+      <div class="status-row">
+        <span>Extension Status:</span>
+        <span id="extension-status" class="status-badge unknown">Unknown</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="enable-btn" class="primary">Enable Notifications</button>
+      <button id="unlink-btn" class="secondary" style="display:none">Unlink Extension</button>
+      <button id="reconnect-btn" class="secondary" style="display: none;">Reconnect Device</button>
+    </div>
+
+    <div id="pairing-section" class="card" style="display: none; margin-top: 20px;">
+      <h3>Link Extension</h3>
+      <p style="font-size: 0.9em; color: #666; margin-bottom: 10px;">Enter this code in the Chrome Extension options on your computer:</p>
+      <div id="pairing-code" style="font-size: 2em; letter-spacing: 5px; font-weight: bold; text-align: center; margin: 15px 0; background: #f3f4f6; padding: 10px; border-radius: 8px;">------</div>
+      <div id="pairing-expires" style="text-align: center; font-size: 0.85em; color: #ef4444; margin-bottom: 15px;"></div>
+      <button id="generate-pair-btn" class="primary" style="width: 100%;">Generate Pairing Code</button>
+    </div>
+
+    <div id="error-message" class="error-banner" style="display: none;"></div>
+  </div>
+
+  <p style="overflow-wrap:anywhere;font-size:11px">Public key SHA-256: <span id="key-fingerprint">Loading…</span></p>
+  <script src="app.js?v=20260919-production-1"></script>
+</body>
+</html>

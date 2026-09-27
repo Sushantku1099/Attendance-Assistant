@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Attendance Assistant",
+  "version": "1.1.0",
+  "description": "Automated attendance assistant for Sushant-OS",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://attendance.example.com/*",
+    "https://attendance-notifier.sushant1892004.workers.dev/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://attendance.example.com/*"
+      ],
+      "js": [
+        "content-script.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Attendance Assistant"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  }
+}

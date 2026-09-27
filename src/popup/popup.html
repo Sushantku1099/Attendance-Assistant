@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Assistant</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Attendance Assistant</h1>
+      <div class="toggle-container">
+        <label for="automationToggle">Automation</label>
+        <label class="switch">
+          <input type="checkbox" id="automationToggle">
+          <span class="slider round"></span>
+        </label>
+      </div>
+    </header>
+
+    <section class="status-section">
+      <h2>Today's Status</h2>
+      <div id="automationState">Automation: checking</div>
+      <div id="dashboardState">Dashboard: PREPARING</div>
+      <div id="phoneState">Phone: CHECKING</div>
+      <div id="lastAction">Last Action: none</div>
+      <div id="todayStatus" class="status-badge unknown">Checking...</div>
+    </section>
+
+    <section class="schedule-section">
+      <h2>Schedule</h2>
+      <div class="input-group">
+        <label for="punchInTime">Punch In:</label>
+        <input type="time" id="punchInTime" required>
+      </div>
+      <div class="input-group">
+        <label for="punchOutTime">Punch Out:</label>
+        <input type="time" id="punchOutTime" required>
+      </div>
+      <button id="saveScheduleBtn" class="primary-btn">Save Schedule</button>
+    </section>
+
+    <div class="section-card">
+      <h2 class="section-title">Leave & Holiday Status</h2>
+      <p class="helper-text" style="margin-bottom: 0;">Leave and Holiday status are read directly from the attendance website.</p>
+    </div>
+
+    <section class="logs-section">
+      <div class="logs-header">
+        <h2>Activity Logs</h2>
+        <button id="refreshLogsBtn" class="icon-btn" title="Refresh">↻</button>
+      </div>
+      <ul id="logsList"></ul>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

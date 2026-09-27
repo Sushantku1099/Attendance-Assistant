@@ -1,0 +1,26 @@
+name = "attendance-notifier"
+main = "src/index.ts"
+compatibility_date = "2024-03-20"
+compatibility_flags = ["nodejs_compat"]
+
+[[kv_namespaces]]
+binding = "SUBSCRIPTIONS_KV"
+id = "9f0b793fa679435c922e101f7e414191"
+
+[secrets]
+required = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "APP_AUTH_TOKEN"]
+
+[vars]
+ALLOWED_ORIGINS = "https://attendance-notifier-pwa.sushant1892004.workers.dev,chrome-extension://ikkklffleoaljddablnehnaljipdckgb"
+LEGACY_TOKEN_MIGRATION_UNTIL = "2026-10-19T00:00:00Z"
+
+[[durable_objects.bindings]]
+name = "COORDINATOR"
+class_name = "NotificationCoordinator"
+
+[[migrations]]
+tag = "production-v1"
+new_sqlite_classes = ["NotificationCoordinator"]
+
+[observability]
+enabled = true
