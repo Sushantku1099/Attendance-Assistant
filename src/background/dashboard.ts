@@ -1,6 +1,8 @@
 export type DashboardStatus = 'TAB_NOT_FOUND' | 'TAB_OPENING' | 'PAGE_LOADING' | 'LOGIN_REQUIRED' | 'DASHBOARD_READY' | 'DASHBOARD_UNAVAILABLE';
 export type DashboardResult = {status:DashboardStatus; reason:string; tab?:chrome.tabs.Tab; state?:any};
-const URL = 'https://attendance.example.com/dashboard';
+declare const __ATTENDANCE_DASHBOARD_URL__: string;
+const dashboardUrl = __ATTENDANCE_DASHBOARD_URL__;
+const attendancePattern = `${new URL(dashboardUrl).origin}/*`;
 export class Dashboard {
   private static preparing: Promise<DashboardResult> | undefined;
   static prepare(): Promise<DashboardResult> {
@@ -17,14 +19,14 @@ export class Dashboard {
     console.log(JSON.stringify({event:'DASHBOARD_PREPARING'}));
     let tab:chrome.tabs.Tab|undefined;
     try {
-      const tabs=await chrome.tabs.query({url:'https://attendance.example.com/*'});
-      tab=tabs.find(t=>t.url?.replace(/\/$/,'')===URL)||tabs[0];
+      const tabs=await chrome.tabs.query({url:attendancePattern});
+      tab=tabs.find(t=>t.url?.replace(/\/$/,'')===dashboardUrl)||tabs[0];
       if (!tab) {
         await this.status('TAB_NOT_FOUND','no_attendance_tab');
         await this.status('TAB_OPENING','creating_background_dashboard');
-        tab=await chrome.tabs.create({url:URL,active:false});
+        tab=await chrome.tabs.create({url:dashboardUrl,active:false});
       } else if(this.login(tab.url)) return this.status('LOGIN_REQUIRED','manual_login_required',tab);
-      else if(tab.url && tab.url.replace(/\/$/,'')!==URL) tab=await chrome.tabs.update(tab.id!,{url:URL});
+      else if(tab.url && tab.url.replace(/\/$/,'')!==dashboardUrl) tab=await chrome.tabs.update(tab.id!,{url:dashboardUrl});
       if(!tab?.id)return this.status('TAB_NOT_FOUND','tab_creation_failed');
       const deadline=Date.now()+15000;
       let reason='content_script_unavailable';

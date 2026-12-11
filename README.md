@@ -106,8 +106,10 @@ cd Attendance-Assistant
 npm ci
 npm test -- --runInBand
 npm run typecheck
-npm run build
+cp attendance.example.json attendance.local.json
 ```
+
+Set `dashboardUrl` in `attendance.local.json` to the full HTTPS URL of your attendance dashboard, then run `npm run build`. Builds require the local file. The build derives Chrome's host permissions, content-script matches, and dashboard navigation from that URL. Keep `attendance.local.json` and `dist/` local, since the installed extension needs the configured URL to run.
 
 ### Load into Chrome
 
@@ -252,7 +254,8 @@ Attendance-Assistant/
 │   ├── pwa/                 # Phone app and push service worker
 │   ├── wrangler.pwa.jsonc   # Separate PWA deployment config
 │   └── PRODUCTION.md        # Backend release and recovery runbook
-├── manifest.json
+├── attendance.example.json # Placeholder for local dashboard configuration
+├── manifest.json           # Template for dist/manifest.json
 ├── build.js
 ├── dist/                    # Generated unpacked extension
 └── PRODUCTION-CHECKLIST.md

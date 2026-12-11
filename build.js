@@ -5,15 +5,46 @@ const path = require('path');
 const isProd = process.env.NODE_ENV === 'production';
 const outDir = path.join(__dirname, 'dist');
 
+// Validate local settings before replacing the currently built extension.
+function loadDashboardUrl() {
+  const configPath = path.join(__dirname, 'attendance.local.json');
+  const { dashboardUrl } = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  if (typeof dashboardUrl !== 'string' || dashboardUrl.includes('?') || dashboardUrl.includes('#')) {
+    throw new Error('Invalid dashboard URL');
+  }
+  const url = new URL(dashboardUrl);
+  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+      !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i.test(url.hostname) ||
+      url.hostname === 'example.com' || url.hostname.endsWith('.example.com')) {
+    throw new Error('Invalid dashboard URL');
+  }
+  return url;
+}
+
+let dashboardUrl;
+try {
+  dashboardUrl = loadDashboardUrl();
+} catch {
+  console.error('Set dashboardUrl in attendance.local.json to your real HTTPS attendance dashboard URL without credentials, a custom port, query, or fragment. See attendance.example.json.');
+  process.exit(1);
+}
+
+const attendancePattern = `${dashboardUrl.origin}/*`;
+const manifestTemplate = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
+manifestTemplate.host_permissions.unshift(attendancePattern);
+for (const script of manifestTemplate.content_scripts) {
+  script.matches.push(attendancePattern);
+}
+
 // Clean dist directory
 if (fs.existsSync(outDir)) {
   fs.rmSync(outDir, { recursive: true, force: true });
 }
 fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifestTemplate, null, 2) + '\n');
 
 // Copy static files
 const staticFiles = [
-  'manifest.json',
   'src/icon.png',
   'src/popup/popup.html',
   'src/popup/popup.css',
@@ -23,9 +54,7 @@ const staticFiles = [
 
 staticFiles.forEach(file => {
   if (fs.existsSync(file)) {
-    const dest = file === 'manifest.json' 
-      ? path.join(outDir, 'manifest.json')
-      : path.join(outDir, path.basename(file));
+    const dest = path.join(outDir, path.basename(file));
     fs.copyFileSync(file, dest);
   } else {
     console.error(`[ERROR] Static file missing: ${file}`);
@@ -42,6 +71,7 @@ esbuild.build({
     'options': 'src/options/options.ts'
   },
   bundle: true,
+  define: { __ATTENDANCE_DASHBOARD_URL__: JSON.stringify(dashboardUrl.href.replace(/\/+$/, '')) },
   minify: isProd,
   sourcemap: !isProd,
   target: ['es2022'],

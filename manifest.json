@@ -9,7 +9,6 @@
     "notifications"
   ],
   "host_permissions": [
-    "https://attendance.example.com/*",
     "https://attendance-notifier.sushant1892004.workers.dev/*"
   ],
   "background": {
@@ -18,9 +17,7 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://attendance.example.com/*"
-      ],
+      "matches": [],
       "js": [
         "content-script.js"
       ],
