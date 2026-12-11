@@ -20,7 +20,7 @@
   <a href="#troubleshooting">Troubleshooting</a>
 </p>
 
-Attendance Assistant is a Chrome extension for Sushant-OS. It reuses your signed-in Chrome session, checks the website's date and attendance state, and reads the dashboard after a scheduled action to verify the result. Desktop alerts and optional phone notifications report the outcome.
+Attendance Assistant is a Sushant-OS Chrome extension. It reuses your signed-in Chrome session, checks the website's date and attendance state, and reads the dashboard after a scheduled action to verify the result. Desktop alerts and optional phone notifications report the outcome.
 
 ## App preview
 
@@ -39,7 +39,7 @@ Attendance Assistant is a Chrome extension for Sushant-OS. It reuses your signed
 
 ```mermaid
 flowchart TD
-    A["Chrome alarm"] --> B["Prepare Sushant-OS dashboard"]
+    A["Chrome alarm"] --> B["Prepare attendance dashboard"]
     B --> C{"Schedule and website checks pass?"}
     C -->|No| D["Skip or report the blocking condition"]
     C -->|Yes| E["Save PENDING lock"]
@@ -88,13 +88,13 @@ Coverage includes verification on attempts 1/3/10, failure after ten attempts, s
 
 ## Quick start
 
-Build the extension locally, load it in Chrome, and keep Sushant-OS signed in. Phone pairing is optional for attendance scheduling.
+Build the extension locally, load it in Chrome, and stay signed in to your attendance dashboard. Phone pairing is optional for attendance scheduling.
 
 ### Prerequisites
 
 - Chrome with extension Developer mode available.
 - Node.js and npm compatible with both lockfiles. The verification below used Node.js 26.7.0 and npm 11.19.0.
-- An authorized Sushant-OS account and an authenticated Chrome session.
+- An authorized attendance account and an authenticated Chrome session.
 - For phone alerts: a supported browser/PWA with Web Push and notification permission.
 - For backend administration: access to the appropriate Cloudflare account and existing secrets.
 
@@ -114,7 +114,7 @@ npm run build
 1. Open `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked** and select the repository's **dist** directory.
-4. Open the [Sushant-OS dashboard](https://attendance.example.com/dashboard) and log in normally.
+4. Open your organization's attendance dashboard in the same Chrome profile and log in normally.
 5. Open the extension popup, set the Punch In and Punch Out times, and choose **Save Schedule**.
 6. Enable **Automation** after confirming the times.
 
