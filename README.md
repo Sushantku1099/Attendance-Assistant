@@ -1,80 +1,37 @@
-<div align="center">
+<h1 align="center">
+  <img src="docs/showcase/cover.jpg" alt="Attendance Assistant — Sushant-OS scheduling and phone alerts" width="100%">
+</h1>
 
-<img src="src/icon.png" alt="Attendance Assistant icon" width="88" height="88">
+<h3 align="center">Scheduled Punch In and Punch Out with dashboard verification</h3>
 
-# Attendance Assistant
+<p align="center">
+  <a href="https://developer.chrome.com/docs/extensions/"><img alt="Chrome Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=flat-square&amp;logo=googlechrome&amp;logoColor=white"></a>
+  <a href="https://www.typescriptlang.org/"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Extension-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white"></a>
+  <a href="https://developers.cloudflare.com/workers/"><img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&amp;logo=cloudflare&amp;logoColor=white"></a>
+  <a href="#phone-notifications"><img alt="Web Push with VAPID" src="https://img.shields.io/badge/Web_Push-VAPID-7355B1?style=flat-square"></a>
+</p>
 
-**Schedule Sushant-OS attendance, verify the result on the dashboard, and receive updates on your phone.**
+<p align="center">
+  <a href="#app-preview">App preview</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#phone-notifications">Phone setup</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
 
-![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-Extension-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)
-![Web Push](https://img.shields.io/badge/Web_Push-VAPID-7355B1?style=flat-square)
+Attendance Assistant is a Chrome extension for Sushant-OS. It reuses your signed-in Chrome session, checks the website's date and attendance state, and reads the dashboard after a scheduled action to verify the result. Desktop alerts and optional phone notifications report the outcome.
 
-[Quick start](#quick-start) · [Architecture](#architecture) · [Attendance safety](#scheduling-and-attendance-safety) · [Phone setup](#phone-notifications) · [Troubleshooting](#troubleshooting)
-
-</div>
-
----
-
-## Project showcase
-
-Attendance Assistant is a Chrome extension for scheduled Punch In and Punch Out through the visible Sushant-OS dashboard. It reuses your signed-in Chrome session, checks the website's date and attendance state, and verifies the result before recording success. A failed desktop or phone notification does not change the attendance result.
+## App preview
 
 | Chrome popup | Extension Options | Phone PWA |
 | --- | --- | --- |
 | Set Punch In and Punch Out times, toggle automation, and review today's status and recent activity. | Link your phone, revoke a link, and send a diagnostic notification. | Enable Web Push, generate pairing codes, and reconnect an expired subscription. |
+| [Explore the popup](src/popup/popup.html) | [Explore Options](src/options/options.html) | [Open the phone app](https://attendance-notifier-pwa.sushant1892004.workers.dev) |
 
-**Explore the implementation** · [Popup](src/popup/popup.html) · [Options](src/options/options.html) · [Phone app](attendance-notifier/pwa/index.html) · [Worker API](attendance-notifier/worker/src/index.ts)
-
-> [!NOTE]
-> This repository builds an unpacked Chrome extension. Automated validation is listed below. Use the release checklist to confirm live scheduling and actual phone receipt for the build you load. [Production checklist](PRODUCTION-CHECKLIST.md)
-
-### Example outcomes
-
-| Situation | What you see |
-| --- | --- |
-| Punch In time arrives and Sushant-OS shows an available Punch In button on a working day | The extension can click once, verify the same-date transition to Punch Out available, and report success. |
-| Today's header displays a visible Holiday badge | The popup shows **HOLIDAY**. At the scheduled minute, the scheduler skips the action even if the selected calendar cell omits the label. |
-| The browser resumes after the scheduled minute | Attendance stays as shown on the website. The scheduler can report a missed window and does not attempt a late punch. |
-| The website confirms the action but phone delivery fails | The attendance log retains **SUCCESS**. Phone delivery is tracked separately. |
-
-<details>
-<summary>Full contents</summary>
-
-- [Features at a glance](#features-at-a-glance)
-- [Architecture](#architecture)
-- [Quick start](#quick-start)
-- [Scheduling and attendance safety](#scheduling-and-attendance-safety)
-- [Phone notifications](#phone-notifications)
-- [Repository map](#repository-map)
-- [Development and validation](#development-and-validation)
-- [Diagnostics](#diagnostics)
-- [Troubleshooting](#troubleshooting)
-- [Security model and API](#security-model)
-- [Storage reference](#storage-reference)
-- [Result reference](#result-reference)
-- [Deployment and release](#deployment-and-release)
-- [Known limitations](#known-limitations)
-- [Further reading](#further-reading)
-
-</details>
-
-## Features at a glance
-
-| Feature | Behavior |
-| --- | --- |
-| Scheduled Punch In / Punch Out | Uses your configured local action times |
-| Website-derived date | Combines the Today heading with the calendar month/year |
-| Holiday and Leave protection | Reads the current-day badge and exact calendar-date cell |
-| Dashboard preparation | Reuses an attendance tab or opens an inactive dashboard |
-| Login awareness | Reuses your Chrome session and reports when manual login is needed |
-| Persistent duplicate locks | Prevents another action after a pending or successful attempt |
-| Bounded verification | One shared read-only loop for both actions, up to ten attempts |
-| Desktop and phone alerts | Reports meaningful outcomes without blocking attendance success |
-| Safe dry run | Checks the decision pipeline without clicking or changing real action locks |
-| Secure pairing | Short-lived, single-use codes and revocable extension tokens |
-| Recovery | Handles stale credentials, expired subscriptions, and transient failures |
+| Dashboard checks | One click per action | Independent alerts |
+| --- | --- | --- |
+| The extension uses the website date and skips holidays and leave. A visible **Holiday** badge takes priority over the calendar cell. | The scheduler saves a persistent lock before it clicks. It verifies the same-date result with up to ten read-only checks. | A delivery failure leaves verified attendance marked **SUCCESS**. The phone app receives encrypted Web Push from the Worker. |
 
 ## Architecture
 
@@ -115,6 +72,19 @@ flowchart LR
 | Phone PWA | Registers a subscription and displays notifications through its service worker |
 
 The backend uses a SQLite-backed Durable Object to serialize security and idempotency operations. KV supports legacy migration and subscription backup. The existing VAPID and AES-128-GCM Web Push implementation provides push authentication and encryption.
+
+## Verification
+
+| Check | Recorded result |
+| --- | --- |
+| Extension tests | **208 passed** across 13 suites |
+| Worker/PWA tests | **92 passed** across 4 suites with a clean dependency install |
+| Extension and Worker typechecks | **Passed** |
+| Extension build and required asset checks | **Passed** |
+
+These recorded results come from local tests. Live acceptance covers Chrome scheduling, the website state transition, and actual phone receipt. [Release checklist](PRODUCTION-CHECKLIST.md)
+
+Coverage includes verification on attempts 1/3/10, failure after ten attempts, single-click and concurrent-alarm protection, notification independence, date validation, Holiday/Leave guards, token lifecycle, pairing, API security, and PWA reconnect.
 
 ## Quick start
 
@@ -244,6 +214,25 @@ Notifications are automatic. The phone is a receiver and has no ordinary send-te
 
 **HTTP 200 does not prove phone display.** Confirm actual receipt during release testing. Notification retries are bounded, and server-side event deduplication limits repeat delivery.
 
+<details>
+<summary>Feature matrix, repository map, and development commands</summary>
+
+## Features at a glance
+
+| Feature | Behavior |
+| --- | --- |
+| Scheduled Punch In / Punch Out | Uses your configured local action times |
+| Website-derived date | Combines the Today heading with the calendar month/year |
+| Holiday and Leave protection | Reads the current-day badge and exact calendar-date cell |
+| Dashboard preparation | Reuses an attendance tab or opens an inactive dashboard |
+| Login awareness | Reuses your Chrome session and reports when manual login is needed |
+| Persistent duplicate locks | Prevents another action after a pending or successful attempt |
+| Bounded verification | One shared read-only loop for both actions, up to ten attempts |
+| Desktop and phone alerts | Reports meaningful outcomes without blocking attendance success |
+| Safe dry run | Checks the decision pipeline without clicking or changing real action locks |
+| Secure pairing | Short-lived, single-use codes and revocable extension tokens |
+| Recovery | Handles stale credentials, expired subscriptions, and transient failures |
+
 ## Repository map
 
 ```text
@@ -290,18 +279,7 @@ npx tsc --noEmit
 
 The build cleans `dist`, bundles current source with esbuild, copies static assets, and validates required references. Development builds include source maps; include them in release secret reviews.
 
-### Validation for this README update
-
-| Check | Recorded result |
-| --- | --- |
-| Extension tests | **208 passed** across 13 suites |
-| Worker/PWA tests | **92 passed** across 4 suites with a clean dependency install |
-| Extension and Worker typechecks | **Passed** |
-| Extension build and required asset checks | **Passed** |
-
-These results were verified locally. Live acceptance covers Chrome scheduling, the website state transition, and actual phone receipt. [Release checklist](PRODUCTION-CHECKLIST.md)
-
-Coverage includes verification on attempts 1/3/10, failure after ten attempts, single-click and concurrent-alarm protection, notification independence, date validation, Holiday/Leave guards, token lifecycle, pairing, API security, and PWA reconnect.
+</details>
 
 ## Diagnostics
 
@@ -495,5 +473,6 @@ Review the [production runbook](attendance-notifier/PRODUCTION.md) before rollba
 - [Backend production runbook](attendance-notifier/PRODUCTION.md)
 - [Notification validation notes](attendance-notifier/VALIDATION.md)
 - [Alarm diagnostic history](ALARM-DIAGNOSTICS.md)
+- [Stand-alone project logo](docs/showcase/logo.png)
 
 The alarm history includes earlier implementation notes. The current shared dashboard-preparation behavior described here supersedes its older existing-tab-only diagnostic behavior.
