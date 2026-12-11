@@ -1,28 +1,64 @@
 <div align="center">
 
+<img src="src/icon.png" alt="Attendance Assistant icon" width="88" height="88">
+
 # Attendance Assistant
 
-### Scheduled attendance. Verified on the website. Delivered to your phone.
+**Schedule Sushant-OS attendance, verify the result on the dashboard, and receive updates on your phone.**
 
-A Chrome extension for Sushant-OS with website-derived safety checks, persistent duplicate protection, and independent desktop and phone notifications.
+![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?style=flat-square&logo=googlechrome&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-Extension-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white)
+![Web Push](https://img.shields.io/badge/Web_Push-VAPID-7355B1?style=flat-square)
 
-**Chrome Manifest V3 · TypeScript · Cloudflare Workers · Web Push · Phone PWA**
-
-[Get started](#quick-start) · [Architecture](#architecture) · [Phone setup](#phone-notifications) · [Diagnostics](#diagnostics) · [Release checklist](PRODUCTION-CHECKLIST.md)
+[Quick start](#quick-start) · [Architecture](#architecture) · [Attendance safety](#scheduling-and-attendance-safety) · [Phone setup](#phone-notifications) · [Troubleshooting](#troubleshooting)
 
 </div>
 
 ---
 
-## What is Attendance Assistant?
+## Project showcase
 
-Attendance Assistant coordinates scheduled Punch In and Punch Out through the **normal visible Sushant-OS interface**. Before an action, it prepares the dashboard, derives the date from the website, checks Holiday and Leave status, and validates attendance state.
+Attendance Assistant is a Chrome extension for scheduled Punch In and Punch Out through the visible Sushant-OS dashboard. It reuses your signed-in Chrome session, checks the website's date and attendance state, and verifies the result before recording success. A failed desktop or phone notification does not change the attendance result.
 
-A click is only an attempt. Success requires a verified change in the website's DOM state.
+| Chrome popup | Extension Options | Phone PWA |
+| --- | --- | --- |
+| Set Punch In and Punch Out times, toggle automation, and review today's status and recent activity. | Link your phone, revoke a link, and send a diagnostic notification. | Enable Web Push, generate pairing codes, and reconnect an expired subscription. |
 
-**Attendance execution and notification delivery are separate concerns.** A failed phone notification never turns a verified attendance action into a failure.
+**Explore the implementation** · [Popup](src/popup/popup.html) · [Options](src/options/options.html) · [Phone app](attendance-notifier/pwa/index.html) · [Worker API](attendance-notifier/worker/src/index.ts)
 
-> **Release status:** Automated checks pass, but the latest local build still requires live acceptance. Earlier phone delivery was manually confirmed; that does not establish delivery for every subsequent build. Review the [production checklist](PRODUCTION-CHECKLIST.md) before release.
+> [!NOTE]
+> This repository builds an unpacked Chrome extension. Automated validation is listed below. Use the release checklist to confirm live scheduling and actual phone receipt for the build you load. [Production checklist](PRODUCTION-CHECKLIST.md)
+
+### Example outcomes
+
+| Situation | What you see |
+| --- | --- |
+| Punch In time arrives and Sushant-OS shows an available Punch In button on a working day | The extension can click once, verify the same-date transition to Punch Out available, and report success. |
+| Today's header displays a visible Holiday badge | The popup shows **HOLIDAY**. At the scheduled minute, the scheduler skips the action even if the selected calendar cell omits the label. |
+| The browser resumes after the scheduled minute | Attendance stays as shown on the website. The scheduler can report a missed window and does not attempt a late punch. |
+| The website confirms the action but phone delivery fails | The attendance log retains **SUCCESS**. Phone delivery is tracked separately. |
+
+<details>
+<summary>Full contents</summary>
+
+- [Features at a glance](#features-at-a-glance)
+- [Architecture](#architecture)
+- [Quick start](#quick-start)
+- [Scheduling and attendance safety](#scheduling-and-attendance-safety)
+- [Phone notifications](#phone-notifications)
+- [Repository map](#repository-map)
+- [Development and validation](#development-and-validation)
+- [Diagnostics](#diagnostics)
+- [Troubleshooting](#troubleshooting)
+- [Security model and API](#security-model)
+- [Storage reference](#storage-reference)
+- [Result reference](#result-reference)
+- [Deployment and release](#deployment-and-release)
+- [Known limitations](#known-limitations)
+- [Further reading](#further-reading)
+
+</details>
 
 ## Features at a glance
 
@@ -42,21 +78,29 @@ A click is only an attempt. Success requires a verified change in the website's 
 
 ## Architecture
 
+### Attendance decision
+
 ```mermaid
 flowchart TD
-    Alarm["Chrome alarm"] --> Dashboard["Prepare dashboard / detect login"]
-    Dashboard --> Date["Derive website date"]
-    Date --> Guard["Check Holiday, Leave and attendance state"]
-    Guard --> Schedule["Evaluate configured schedule"]
-    Schedule --> Lock["Check and acquire persistent lock"]
-    Lock --> Click["Click visible button once"]
-    Click --> Verify["Read-only DOM verification"]
-    Verify --> Result["Record attendance result"]
-    Result --> Desktop["Desktop notification"]
-    Result --> Client["PushClient"]
-    Client --> Worker["Authenticated Cloudflare Worker"]
-    Worker --> Push["Web Push service"]
-    Push --> Phone["Phone PWA service worker"]
+    A["Chrome alarm"] --> B["Prepare Sushant-OS dashboard"]
+    B --> C{"Schedule and website checks pass?"}
+    C -->|No| D["Skip or report the blocking condition"]
+    C -->|Yes| E["Save PENDING lock"]
+    E --> F["Click the visible button once"]
+    F --> G{"Expected same-date DOM state?"}
+    G -->|Verified within 10 reads| H["Save SUCCESS and notify"]
+    G -->|Verification exhausted| I["Keep PENDING and report failure"]
+```
+
+### Notification delivery
+
+```mermaid
+flowchart LR
+    Result["Attendance outcome"] --> Desktop["Chrome desktop alert"]
+    Result --> Client["Extension PushClient"]
+    Client -->|Authenticated event| Worker["Cloudflare Worker"]
+    Worker -->|Encrypted Web Push| Provider["Push provider"]
+    Provider --> PWA["Phone PWA service worker"]
 ```
 
 | Component | Responsibility |
@@ -74,10 +118,12 @@ The backend uses a SQLite-backed Durable Object to serialize security and idempo
 
 ## Quick start
 
+Build the extension locally, load it in Chrome, and keep Sushant-OS signed in. Phone pairing is optional for attendance scheduling.
+
 ### Prerequisites
 
 - Chrome with extension Developer mode available.
-- Node.js and npm compatible with the dependencies in the lockfiles.
+- Node.js and npm compatible with both lockfiles. The verification below used Node.js 26.7.0 and npm 11.19.0.
 - An authorized Sushant-OS account and an authenticated Chrome session.
 - For phone alerts: a supported browser/PWA with Web Push and notification permission.
 - For backend administration: access to the appropriate Cloudflare account and existing secrets.
@@ -99,8 +145,8 @@ npm run build
 2. Enable **Developer mode**.
 3. Choose **Load unpacked** and select the repository's **dist** directory.
 4. Open the [Sushant-OS dashboard](https://attendance.example.com/dashboard) and log in normally.
-5. Open the extension popup and review the Punch In / Punch Out schedule.
-6. Enable automation after confirming the times.
+5. Open the extension popup, set the Punch In and Punch Out times, and choose **Save Schedule**.
+6. Enable **Automation** after confirming the times.
 
 Automation defaults to **OFF**. Default times are **11:30** and **20:00**; configure your own schedule before enabling it.
 
@@ -244,23 +290,22 @@ npx tsc --noEmit
 
 The build cleans `dist`, bundles current source with esbuild, copies static assets, and validates required references. Development builds include source maps; include them in release secret reviews.
 
-### Latest recorded results
+### Validation for this README update
 
 | Check | Recorded result |
 | --- | --- |
-| Extension tests after Today-header fix | **208 passed / 0 failed** |
-| Worker/PWA tests, most recent backend run | **92 passed / 0 failed** |
-| Extension typecheck | **PASS** |
-| Extension build | **PASS** |
-| Generated manifest and referenced assets | **PASS** |
+| Extension tests | **208 passed** across 13 suites |
+| Worker/PWA tests | **92 passed** across 4 suites with a clean dependency install |
+| Extension and Worker typechecks | **Passed** |
+| Extension build and required asset checks | **Passed** |
 
-These are recorded implementation results, not live CI badges. The Worker/PWA suite was run before the extension-only Holiday fix. Re-run checks before release.
+These results were verified locally. Live acceptance covers Chrome scheduling, the website state transition, and actual phone receipt. [Release checklist](PRODUCTION-CHECKLIST.md)
 
 Coverage includes verification on attempts 1/3/10, failure after ten attempts, single-click and concurrent-alarm protection, notification independence, date validation, Holiday/Leave guards, token lifecycle, pairing, API security, and PWA reconnect.
 
 ## Diagnostics
 
-In extension service-worker DevTools:
+On `chrome://extensions`, find Attendance Assistant and open its **service worker** inspector. In the DevTools console, run:
 
 ```js
 await globalThis.testSchedulerAction()
@@ -314,6 +359,7 @@ DOM detection logs appear in the attendance page's content-script context; sched
 | Website recorded attendance but extension reported failure | Inspect verification attempts and the website record; do not clear locks or repeat the click blindly |
 | Phone requires authentication | Relink with a fresh pairing code |
 | VAPID subscription mismatch | Reconnect the phone using current public configuration, then pair again |
+| Worker tests fail to load the native `workerd` executable | Run `npm ci` from `attendance-notifier/worker` on the current machine, then rerun `npm test` |
 | Worker accepted push but phone showed nothing | Check permission and delivery conditions; confirm actual receipt |
 | Scheduled minute was missed | Inspect `MISSED_SCHEDULE_WINDOW`; there is intentionally no late catch-up |
 
@@ -328,7 +374,7 @@ DOM detection logs appear in the attendance page's content-script context; sched
 - Never log tokens, Authorization headers, push subscription key material, passwords, or server secrets.
 - The PWA device ownership credential is sensitive even though it is separate from the extension token.
 
-For self-hosting, configure your own deployment names, KV namespace, Durable Object bindings, PWA origin, and exact extension origin. Do not assume the checked-in production resources belong to your Cloudflare account.
+For self-hosting, configure your own deployment names, KV namespace, Durable Object bindings, PWA origin, and exact extension origin. Update the backend URL in the extension options, PushClient, PWA, and manifest host permissions before building your copy. [Options](src/options/options.ts) · [PushClient](src/shared/push-client.ts) · [PWA](attendance-notifier/pwa/app.js) · [Manifest](manifest.json)
 
 ### API surface
 
@@ -348,6 +394,9 @@ For self-hosting, configure your own deployment names, KV namespace, Durable Obj
 See [Worker source](attendance-notifier/worker/src/index.ts) for exact validation and authorization contracts.
 
 ## Storage reference
+
+<details>
+<summary>Browser and phone storage keys</summary>
 
 Extension entries use `chrome.storage.local`; PWA identity and ownership entries use its origin-local storage.
 
@@ -372,6 +421,7 @@ Extension entries use `chrome.storage.local`; PWA identity and ownership entries
 
 Local per-day duplicate and desktop keys are intentionally retained and currently have no automatic pruning; storage growth is a known limitation. Server dedup/rate/pair/token records use bounded TTLs. Unused legacy plaintext token indexes need administrative cleanup after the migration deadline; never export or log them.
 
+</details>
 
 ## Result reference
 
@@ -406,7 +456,7 @@ cd attendance-notifier
 ./worker/node_modules/.bin/wrangler deploy --config wrangler.pwa.jsonc
 ```
 
-Use explicit config paths, verify deployment names, and preserve existing secrets. Never deploy PWA assets over the API Worker or regenerate working VAPID keys as routine maintenance.
+Check that the API target is `attendance-notifier` and the PWA target is `attendance-notifier-pwa`. Use explicit config paths and preserve existing Worker secrets. The API config requires `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `APP_AUTH_TOKEN`. Keep values in Cloudflare secret storage. The local example contains placeholders. [API config](attendance-notifier/worker/wrangler.toml) · [PWA config](attendance-notifier/wrangler.pwa.jsonc) · [Env example](attendance-notifier/worker/.env.example)
 
 After an authorized deployment, check [Worker health](https://attendance-notifier.sushant1892004.workers.dev/api/v1/health), public configuration, and the PWA. Then confirm actual extension-to-phone delivery.
 
@@ -431,6 +481,12 @@ Review the [production runbook](attendance-notifier/PRODUCTION.md) before rollba
 - Legacy token-index cleanup requires administrative care after the configured migration deadline.
 - Push display depends on the phone, browser, permission, network, and provider.
 - This project does not correct historical attendance or payroll records.
+
+## Contributing
+
+1. Build and run the extension and Worker checks for the area you change.
+2. For dashboard parsing changes, use sanitized DOM fixtures and exercise the normal scheduler dry run. Keep real credentials and private attendance records out of commits and issue reports.
+3. Include the scenario, expected behavior, and test results when proposing a change.
 
 ## Further reading
 
