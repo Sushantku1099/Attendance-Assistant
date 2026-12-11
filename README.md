@@ -24,10 +24,14 @@ Attendance Assistant is a Sushant-OS Chrome extension. It reuses your signed-in 
 
 ## App preview
 
-| Chrome popup | Extension Options | Phone PWA |
-| --- | --- | --- |
-| Set Punch In and Punch Out times, toggle automation, and review today's status and recent activity. | Link your phone, revoke a link, and send a diagnostic notification. | Enable Web Push, generate pairing codes, and reconnect an expired subscription. |
-| [Explore the popup](src/popup/popup.html) | [Explore Options](src/options/options.html) | [Open the phone app](https://attendance-notifier-pwa.sushant1892004.workers.dev) |
+| Chrome extension popup | Phone linking in Extension Options |
+| :---: | :---: |
+| <a href="docs/showcase/extension-popup.png"><img src="docs/showcase/extension-popup.png" alt="Extension popup showing the working-day status, Punch In and Punch Out schedule, and sample activity logs" width="320"></a> | <a href="docs/showcase/extension-options.png"><img src="docs/showcase/extension-options.png" alt="Extension Options showing the empty six-digit pairing field and Link Phone button" width="400"></a> |
+| Set attendance times, toggle automation, and review activity. | Pair your phone, revoke a link, or send a diagnostic notification. |
+
+*Screenshots of the original extension UI rendered locally with demo data.*
+
+Use the phone app to enable Web Push, generate a pairing code, or reconnect your device. [Open the phone app](https://attendance-notifier-pwa.sushant1892004.workers.dev)
 
 | Dashboard checks | One click per action | Independent alerts |
 | --- | --- | --- |
